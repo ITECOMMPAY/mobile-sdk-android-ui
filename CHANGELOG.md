@@ -10,4 +10,5 @@
 ## [3.11.0] - Global refactoring. Moving out payment method selection from UI
 ## [3.11.1] - Add recipient day of birth. Implement Google Pay test environment forwarding
 ## [3.11.1] - Implement currency exponent
+## [3.11.3] - Support Payment Page v5 APS WebView bridge (including try again), improve restored final payment handling, and update Core to 0.14.6
 
