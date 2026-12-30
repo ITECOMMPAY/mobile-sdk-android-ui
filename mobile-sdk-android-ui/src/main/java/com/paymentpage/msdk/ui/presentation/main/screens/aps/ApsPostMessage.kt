@@ -1,29 +1,28 @@
 package com.paymentpage.msdk.ui.presentation.main.screens.aps
 
-import org.json.JSONObject
+import com.paymentpage.msdk.core.domain.interactors.pay.aps.ApsPageResult
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
-internal enum class ApsPostMessageType {
-    SUCCESS,
-    FAIL,
-    TRY_AGAIN,
-    UNKNOWN;
-
-    companion object {
-        fun fromMessage(message: String): ApsPostMessageType = when (message) {
-            "epframe.payment.success" -> SUCCESS
-            "epframe.payment.fail" -> FAIL
-            "epframe.payment.try_again" -> TRY_AGAIN
-            else -> UNKNOWN
+internal fun parseApsPostMessage(json: String): ApsPageResult? {
+    val message = try {
+        val payload = Json.parseToJsonElement(json)
+        // PP can send the object as a JSON-encoded string.
+        val body = if (payload is JsonPrimitive && payload.isString) {
+            Json.parseToJsonElement(payload.content)
+        } else {
+            payload
         }
+        (body as? JsonObject)?.get("message") as? JsonPrimitive
+    } catch (_: SerializationException) {
+        return null
     }
-}
-
-internal fun parseApsPostMessage(json: String): ApsPostMessageType {
-    return try {
-        val jsonObject = JSONObject(json)
-        val message = jsonObject.optString("message")
-        ApsPostMessageType.fromMessage(message)
-    } catch (e: Exception) {
-        ApsPostMessageType.UNKNOWN
+    return when (message?.content) {
+        "epframe.payment.success" -> ApsPageResult.SUCCESS
+        "epframe.payment.fail" -> ApsPageResult.FAIL
+        "epframe.payment.try_again" -> ApsPageResult.TRY_AGAIN
+        else -> null
     }
 }

@@ -11,3 +11,7 @@
 -keep class com.paymentpage.msdk.core.** { *; }
 -keepclassmembers class com.paymentpage.msdk.core.** { *; }
 -keep interface com.paymentpage.msdk.core.**
+
+-keepclassmembers class com.paymentpage.msdk.ui.presentation.main.screens.aps.ApsBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}

@@ -16,7 +16,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.paymentpage.msdk.core.base.ErrorCode
+import com.paymentpage.msdk.core.domain.entities.init.PaymentMethod
 import com.paymentpage.msdk.core.domain.entities.init.PaymentMethodType
+import com.paymentpage.msdk.core.domain.entities.payment.Payment
 import com.paymentpage.msdk.ui.LocalInitViewModel
 import com.paymentpage.msdk.ui.LocalMainViewModel
 import com.paymentpage.msdk.ui.LocalPaymentMethodsViewModel
@@ -35,6 +37,30 @@ import com.paymentpage.msdk.ui.views.shimmer.ShimmerAnimatedItem
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 
+
+internal sealed interface RestoredPaymentTarget {
+    data class RestoreAps(val paymentMethod: PaymentMethod) : RestoredPaymentTarget
+    object Restore : RestoredPaymentTarget
+    data class MethodNotAvailable(val methodCode: String?) : RestoredPaymentTarget
+}
+
+internal fun resolveRestoredPaymentTarget(
+    payment: Payment,
+    paymentMethods: List<PaymentMethod>?
+): RestoredPaymentTarget {
+    val paymentMethod = paymentMethods?.find { it.code == payment.method }
+    return if (paymentMethod == null) {
+        if (payment.status?.isFinal == true) {
+            RestoredPaymentTarget.Restore
+        } else {
+            RestoredPaymentTarget.MethodNotAvailable(payment.method)
+        }
+    } else if (payment.paymentMethodType == PaymentMethodType.APS) {
+        RestoredPaymentTarget.RestoreAps(paymentMethod)
+    } else {
+        RestoredPaymentTarget.Restore
+    }
+}
 
 @Composable
 internal fun InitScreen(
@@ -78,17 +104,17 @@ private fun setupStateListener(
                     navigator.navigateTo(Route.Main)
                 }
                 it.payment != null -> {
-                    val paymentMethod =
-                        it.paymentMethods?.find { paymentMethod -> paymentMethod.code == it.payment.method }
-                    if (paymentMethod == null) {
-                        onError(
-                            ErrorResult(
-                                code = ErrorCode.PAYMENT_METHOD_NOT_AVAILABLE,
-                                "Payment method ${it.payment.method} does not found"
-                            ), true
-                        )
-                    } else {
-                        if (it.payment.paymentMethodType == PaymentMethodType.APS) {
+                    when (val target = resolveRestoredPaymentTarget(it.payment, it.paymentMethods)) {
+                        is RestoredPaymentTarget.MethodNotAvailable -> {
+                            onError(
+                                ErrorResult(
+                                    code = ErrorCode.PAYMENT_METHOD_NOT_AVAILABLE,
+                                    "Payment method ${target.methodCode} does not found"
+                                ), true
+                            )
+                        }
+                        is RestoredPaymentTarget.RestoreAps -> {
+                            val paymentMethod = target.paymentMethod
                             navigator.navigateTo(Route.RestoreAps)
                             paymentMethodsViewModel.setCurrentMethod(
                                 UIPaymentMethod.UIApsPaymentMethod(
@@ -98,7 +124,8 @@ private fun setupStateListener(
                                 )
                             )
                             mainViewModel.restoreAps(apsMethod = paymentMethod)
-                        } else {
+                        }
+                        RestoredPaymentTarget.Restore -> {
                             navigator.navigateTo(Route.Restore)
                             mainViewModel.restorePayment()
                         }

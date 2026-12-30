@@ -9,6 +9,7 @@ import com.paymentpage.msdk.core.domain.entities.customer.CustomerField
 import com.paymentpage.msdk.core.domain.entities.customer.CustomerFieldValue
 import com.paymentpage.msdk.core.domain.entities.init.PaymentMethod
 import com.paymentpage.msdk.core.domain.interactors.pay.PayRequest
+import com.paymentpage.msdk.core.domain.interactors.pay.aps.ApsPageResult
 import com.paymentpage.msdk.core.domain.interactors.pay.aps.ApsSaleRequest
 import com.paymentpage.msdk.core.domain.interactors.pay.card.StoredCardType
 import com.paymentpage.msdk.core.domain.interactors.pay.card.auth.CardAuthRequest
@@ -257,8 +258,9 @@ internal fun MainViewModel.showAps(
 //sale with aps
 internal fun MainViewModel.saleAps(
     method: UIPaymentMethod.UIApsPaymentMethod,
+    pageResult: ApsPageResult? = null,
 ) {
-    val request = ApsSaleRequest(methodCode = method.paymentMethod.code)
+    val request = ApsSaleRequest(methodCode = method.paymentMethod.code, pageResult = pageResult)
     payInteractor.sendRequest(request)
 }
 
